@@ -1,5 +1,7 @@
 package com.mtu.tsw.scheduling;
 
+import java.util.Optional;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +22,7 @@ import com.mtu.tsw.scheduling.user.UserRepository;
 public class AuthController {
 
     public record AuthResponse(String token) {}
-    public record AuthRequest(String username, String password) {}
+    public record AuthRequest(String username, String password, Optional<String> email) {}
 
     private final JwtService jwtService;
     private final UserRepository userRepo;
@@ -63,7 +65,13 @@ public class AuthController {
             throw new ResourceConflictException("Username taken");
         }
 
-        userRepo.save(new UserEntity(req.username, encoder.encode(req.password)));
+        if (req.email.isPresent()) {
+            userRepo.save(new UserEntity(req.username, encoder.encode(req.password), req.email.get()));
+        }else {
+            userRepo.save(new UserEntity(req.username, encoder.encode(req.password)));
+        }
+
+        
 
         return ResponseEntity.ok(new AuthResponse(jwtService.generateToken(req.username)));
     }

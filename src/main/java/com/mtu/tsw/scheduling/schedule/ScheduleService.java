@@ -1,10 +1,13 @@
 package com.mtu.tsw.scheduling.schedule;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
@@ -183,6 +186,7 @@ public class ScheduleService {
 
         if (appointment.getHost().equals(currentUser.getId())) {
             appointmentRepository.delete(appointment);
+            System.out.println("sending host cancel notification!!!!!!");
             notificationService.sendHostCancelNotification(appointment);
         }else if(appointment.getGuests().indexOf(currentUser.getId()) != -1){
             appointmentRepository.save(AppointmentEntity.removeGuest(appointment, currentUser.getId()));
@@ -216,5 +220,42 @@ public class ScheduleService {
 
         return rtn;
     }
+
+    @Transactional
+public AppointmentEntity joinAppointment(UUID appointmentID, UserEntity currentUser) {
+    throwForNull(appointmentID, currentUser);
+
+    // private appointments are reported as missing so that their existence isn't revealed
+    var appointment = appointmentRepository.findByIdForUpdate(appointmentID)
+        .filter(AppointmentEntity::isPublic)
+        .orElseThrow(() -> new NoSuchElementException("Appointment not found"));
+
+    var userID = currentUser.getId();
+
+    if (appointment.getHost().equals(userID))
+        throw new IllegalStateException("You are the host of this appointment");
+
+    if (appointment.getGuests().contains(userID))
+        throw new IllegalStateException("You are already a guest of this appointment");
+
+    if (appointment.getEnd() <= Instant.now().getEpochSecond())
+        throw new IllegalStateException("This appointment has already ended");
+
+    if (!isAvailable(userID, appointment.getStart(), appointment.getEnd()))
+        throw new IllegalStateException("You already have an appointment during this time");
+
+    var rtn = appointmentRepository.save(AppointmentEntity.addGuest(appointment, userID));
+    notificationService.sendGuestJoinNotification(rtn, currentUser);
+
+    return rtn;
+}
+
+public List<UserEntity> getGuestUsers(AppointmentEntity appointment) {
+    throwForNull(appointment);
+
+    var users = new ArrayList<UserEntity>();
+    userRepository.findAllById(appointment.getGuests()).forEach(users::add);
+    return users;
+}
 
 }

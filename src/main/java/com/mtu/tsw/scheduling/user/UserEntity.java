@@ -35,6 +35,18 @@ public class UserEntity implements UserDetails {
         this.password = password;
     }
 
+        /**
+     * Create new user.
+     * @param username Username
+     * @param password Encrypted password
+     * @param email Email
+     */
+    public UserEntity(String username, String password, String email) {
+        this.username = username;
+        this.password = password;
+        this.email = email;
+    }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -42,6 +54,9 @@ public class UserEntity implements UserDetails {
 
     @Column(nullable = false, unique = true, length=64)
     private String username;
+
+    @Column(nullable = true, length=64)
+    private String email;
 
     @Column(nullable = false)
     private String password;
@@ -61,6 +76,10 @@ public class UserEntity implements UserDetails {
     @Override
     public String getUsername() {
         return username;
+    }
+
+    public String getEmail() {
+        return email;
     }
 
     @Override

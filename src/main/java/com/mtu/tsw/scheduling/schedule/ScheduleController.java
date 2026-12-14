@@ -157,4 +157,23 @@ public class ScheduleController {
         }
     }
 
+    @PostMapping("/{id}/join")
+public AppointmentEntity joinAppointment(@PathVariable("id") UUID id) {
+    try {
+        return schedule.joinAppointment(id, getCurrentUser());
+    } catch (NoSuchElementException e) {
+        throw new ResourceAbsentException(e.getMessage());
+    } catch (IllegalStateException e) {
+        throw new ResourceConflictException(e.getMessage());
+    }
+}
+
+@GetMapping("/{id}/guests")
+public List<UserResponse> getGuests(@PathVariable("id") UUID id) {
+    return schedule.getGuestUsers(getAppointmentForUser(id))
+        .stream()
+        .map((entity) -> new UserResponse(entity.getId(), entity.getUsername()))
+        .toList();
+}
+
 }

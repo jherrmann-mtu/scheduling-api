@@ -1,11 +1,15 @@
 package com.mtu.tsw.scheduling.schedule;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 public interface AppointmentRepository extends CrudRepository<AppointmentEntity, UUID> {
     
@@ -56,4 +60,7 @@ public interface AppointmentRepository extends CrudRepository<AppointmentEntity,
      */
     @Query ("SELECT a FROM Appointment a WHERE a.host IN :host AND a.isPublic AND a.start BETWEEN :start AND :end ORDER BY a.start")
     public List<AppointmentEntity> findByRangeWithHosts(@Param("host") List<UUID> host, Limit limit, @Param("start") long start, @Param("end") long end);
+
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    public Optional<AppointmentEntity> findByIdForUpdate(@Param("id") UUID id);
 }

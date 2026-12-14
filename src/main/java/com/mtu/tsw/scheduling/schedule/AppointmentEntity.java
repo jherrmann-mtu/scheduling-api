@@ -1,5 +1,6 @@
 package com.mtu.tsw.scheduling.schedule;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,6 +68,22 @@ public class AppointmentEntity {
             request.start().orElse(entity.getStart()),
             request.end().orElse(entity.getEnd()),
             request.isPublic().orElse(entity.isPublic())
+        );
+    }
+
+    public static AppointmentEntity addGuest(AppointmentEntity apt, UUID guest) {
+        var guests = new ArrayList<>(apt.getGuests());
+        guests.add(guest);
+        return new AppointmentEntity(
+            apt.id,
+            apt.host,
+            guests,
+            apt.name,
+            apt.description,
+            apt.location,
+            apt.getStart(),
+            apt.getEnd(),
+            apt.isPublic
         );
     }
 
